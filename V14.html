@@ -1,0 +1,1395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MP4 to CSS Format Changer + Audio Extractor &amp; CSS Video Player</title>
+  <style>
+    body {
+      font-family: system-ui, sans-serif;
+      max-width: 860px;
+      margin: 2rem auto;
+      padding: 0 1rem;
+      background: #111318;
+      color: #f3f4f6;
+    }
+    h1, h2 {
+      margin-bottom: 0.5rem;
+    }
+    .panel {
+      margin-top: 1.5rem;
+      padding: 1rem 1.25rem;
+      border: 1px solid #283141;
+      border-radius: 10px;
+      background: #151922;
+    }
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: 0.75rem;
+      margin: 1rem 0;
+    }
+    .flex-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+      align-items: center;
+      margin: 0.75rem 0;
+    }
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      font-size: 0.85rem;
+      color: #cbd5e1;
+    }
+    label.inline {
+      flex-direction: row;
+      align-items: center;
+      gap: 0.4rem;
+      cursor: pointer;
+    }
+    input[type="number"],
+    input[type="file"],
+    select,
+    button {
+      padding: 0.5rem 0.75rem;
+      border-radius: 6px;
+      border: 1px solid #334155;
+      background: #1e293b;
+      color: #f8fafc;
+    }
+    button {
+      cursor: pointer;
+      background: #2563eb;
+      border-color: #2563eb;
+      font-weight: 600;
+    }
+    button.secondary {
+      background: #1e293b;
+      border-color: #475569;
+    }
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    .convert-progress-wrap {
+      margin-top: 0.5rem;
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      background: #0b0d11;
+      border: 1px solid #283141;
+      overflow: hidden;
+    }
+    .convert-progress-bar {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, #2563eb, #38bdf8);
+      transition: width 0.12s ease-out;
+    }
+    .css-player-shell {
+      position: relative;
+      width: 520px;
+      height: 340px;
+      max-width: 100%;
+      min-width: 280px;
+      min-height: 220px;
+      resize: both;
+      overflow: auto;
+      border-radius: 8px;
+      background: #0b0d11;
+      border: 1px solid #283141;
+      padding: 0.75rem;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+    }
+    .css-player-shell:fullscreen,
+    .css-player-shell:-webkit-full-screen {
+      max-width: 100vw;
+      width: 100vw;
+      height: 100vh;
+      resize: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      background: #0b0d11;
+      padding: 1.5rem;
+      box-sizing: border-box;
+    }
+    .preview-box {
+      padding: 0.5rem;
+      border: 1px dashed #475569;
+      border-radius: 8px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      width: 100%;
+      flex: 1;
+      min-height: 120px;
+      background: #0b0d11;
+      overflow: hidden;
+      box-sizing: border-box;
+    }
+    #previewTarget {
+      flex-shrink: 0;
+      display: block;
+      background-repeat: no-repeat;
+    }
+    textarea {
+      width: 100%;
+      height: 180px;
+      margin-top: 1rem;
+      padding: 0.75rem;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      background: #0b0d11;
+      color: #93c5fd;
+      font-family: ui-monospace, monospace;
+      font-size: 0.8rem;
+      box-sizing: border-box;
+    }
+    .player-deck {
+      margin-top: 0.65rem;
+      padding: 0.65rem 0.75rem;
+      border-radius: 8px;
+      background: #0b0d11;
+      border: 1px solid #283141;
+      width: 100%;
+      box-sizing: border-box;
+    }
+    .scrubber-row {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-top: 0.4rem;
+    }
+    .yt-bar-wrap {
+      position: relative;
+      flex: 1;
+      height: 18px;
+      display: flex;
+      align-items: center;
+      cursor: pointer;
+    }
+    .yt-track-bg {
+      position: relative;
+      width: 100%;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.22);
+      transition: height 0.12s ease;
+    }
+    .yt-bar-wrap:hover .yt-track-bg {
+      height: 6px;
+    }
+    .yt-track-fill {
+      position: absolute;
+      left: 0;
+      top: 0;
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: #ff0000;
+    }
+    .yt-scrubber-thumb {
+      position: absolute;
+      top: 50%;
+      left: 0%;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #ff0000;
+      transform: translate(-50%, -50%) scale(0.9);
+      transition: transform 0.12s ease;
+      pointer-events: none;
+    }
+    .yt-bar-wrap:hover .yt-scrubber-thumb {
+      transform: translate(-50%, -50%) scale(1.15);
+    }
+    input[type="range"].yt-hidden-range {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      margin: 0;
+      cursor: pointer;
+      z-index: 2;
+    }
+    input[type="range"].yt-hidden-range:disabled {
+      cursor: not-allowed;
+    }
+    .time-readout {
+      font-family: ui-monospace, monospace;
+      font-size: 0.82rem;
+      color: #cbd5e1;
+      min-width: 112px;
+      text-align: right;
+    }
+    .status-text {
+      font-size: 0.85rem;
+      color: #94a3b8;
+      margin-top: 0.4rem;
+    }
+  </style>
+</head>
+<body>
+  <h1>MP4 → CSS Format Changer</h1>
+  <p>Upload an MP4 file to auto-match its dimensions, frames, duration, and start second, convert it to CSS, extract audio separately, and control playback at true video speed.</p>
+
+  <input type="file" id="mp4Input" accept="video/mp4,video/*" />
+
+  <div class="controls">
+    <label>
+      Frame width (px)
+      <input type="number" id="frameWidth" value="240" min="32" max="1920" />
+    </label>
+    <label>
+      Frames to extract
+      <input type="number" id="frameCount" value="16" min="2" />
+    </label>
+    <label>
+      Duration (seconds)
+      <input type="number" id="duration" value="1.5" step="0.1" min="0.2" max="120" />
+    </label>
+    <label>
+      Start second (s)
+      <input type="number" id="startSecond" value="0" step="0.1" min="0" max="120" />
+    </label>
+    <label>
+      Convert
+      <button id="convertBtn" disabled>Convert to CSS</button>
+    </label>
+    <label>
+      Export
+      <button id="downloadBtn" disabled>Download .css</button>
+    </label>
+  </div>
+
+  <div class="convert-progress-wrap" aria-label="Conversion Progress">
+    <div id="convertProgressBar" class="convert-progress-bar"></div>
+  </div>
+  <div id="convertProgressText" class="status-text">Conversion progress: 0%</div>
+
+  <!-- Separate Audio Extractor Module -->
+  <section class="panel" aria-label="Separate Audio Extractor">
+    <h2>Separate Audio Extractor</h2>
+    <div class="flex-row">
+      <button id="extractAudioBtn" disabled>Extract Audio (.wav)</button>
+      <button id="playAudioBtn" class="secondary" disabled>Play Audio</button>
+      <button id="downloadAudioBtn" class="secondary" disabled>Download .wav</button>
+    </div>
+    <div id="audioStatus" class="status-text">No audio extracted yet.</div>
+    <audio id="extractedAudioEl"></audio>
+  </section>
+
+  <!-- Separate CSS Video Player Module -->
+  <section class="panel" aria-label="Separate CSS Video Player">
+    <h2>CSS Video Player</h2>
+    <div class="flex-row">
+      <button id="importCssBtn" class="secondary">Import CSS Video</button>
+      <input type="file" id="cssFileInput" accept=".css,text/css" style="display:none;" />
+      <button id="exportAviFromCssBtn" class="secondary" disabled>Export .avi from CSS</button>
+      <button id="cssFullscreenBtn" class="secondary">Fullscreen</button>
+      <button id="resetPlayerSizeBtn" class="secondary">Reset Size</button>
+    </div>
+
+    <div id="cssPlayerShell" class="css-player-shell">
+      <div class="preview-box">
+        <div id="previewTarget">Preview appears here</div>
+      </div>
+
+      <div class="player-deck">
+        <div class="flex-row">
+          <button id="cssPlayPauseBtn" disabled>Play</button>
+          <button id="cssPlayOnceBtn" class="secondary" disabled>Play Once</button>
+          <label class="inline">
+            Speed
+            <select id="cssSpeedSelect" disabled>
+              <option value="0.5">0.5x</option>
+              <option value="1" selected>1.0x</option>
+              <option value="1.25">1.25x</option>
+              <option value="1.5">1.5x</option>
+              <option value="2">2.0x</option>
+            </select>
+          </label>
+          <label class="inline">
+            <input type="checkbox" id="cssLoopToggle" />
+            Loop
+          </label>
+          <label class="inline">
+            <input type="checkbox" id="syncAudioToggle" checked />
+            Sync Audio
+          </label>
+        </div>
+        <div class="scrubber-row">
+          <div class="yt-bar-wrap" aria-label="Video timeline scrubber">
+            <div class="yt-track-bg">
+              <div id="ytTrackFill" class="yt-track-fill"></div>
+            </div>
+            <div id="ytScrubberThumb" class="yt-scrubber-thumb"></div>
+            <input type="range" id="cssScrubber" class="yt-hidden-range" min="0" max="1000" value="0" disabled />
+          </div>
+          <span id="cssTimeReadout" class="time-readout">0.00s / 1.50s</span>
+        </div>
+        <div id="cssPlayerStatus" class="status-text">Upload an MP4 and convert to CSS (or import a CSS video) to load the player.</div>
+      </div>
+    </div>
+  </section>
+
+  <textarea id="cssOutput" readonly placeholder="Generated CSS will appear here..."></textarea>
+  <video id="hiddenVideo" muted playsinline style="display:none;"></video>
+
+  <script>
+    const mp4Input = document.getElementById("mp4Input");
+    const frameWidthEl = document.getElementById("frameWidth");
+    const frameCountEl = document.getElementById("frameCount");
+    const durationEl = document.getElementById("duration");
+    const startSecondEl = document.getElementById("startSecond");
+    const convertBtn = document.getElementById("convertBtn");
+    const downloadBtn = document.getElementById("downloadBtn");
+    const convertProgressBar = document.getElementById("convertProgressBar");
+    const convertProgressText = document.getElementById("convertProgressText");
+    const cssPlayerShell = document.getElementById("cssPlayerShell");
+    const previewTarget = document.getElementById("previewTarget");
+    const cssOutput = document.getElementById("cssOutput");
+    const video = document.getElementById("hiddenVideo");
+
+    // Audio extractor refs
+    const extractAudioBtn = document.getElementById("extractAudioBtn");
+    const playAudioBtn = document.getElementById("playAudioBtn");
+    const downloadAudioBtn = document.getElementById("downloadAudioBtn");
+    const audioStatus = document.getElementById("audioStatus");
+    const extractedAudioEl = document.getElementById("extractedAudioEl");
+
+    // CSS video player refs
+    const importCssBtn = document.getElementById("importCssBtn");
+    const cssFileInput = document.getElementById("cssFileInput");
+    const exportAviFromCssBtn = document.getElementById("exportAviFromCssBtn");
+    const cssFullscreenBtn = document.getElementById("cssFullscreenBtn");
+    const resetPlayerSizeBtn = document.getElementById("resetPlayerSizeBtn");
+    const cssPlayPauseBtn = document.getElementById("cssPlayPauseBtn");
+    const cssPlayOnceBtn = document.getElementById("cssPlayOnceBtn");
+    const cssSpeedSelect = document.getElementById("cssSpeedSelect");
+    const cssLoopToggle = document.getElementById("cssLoopToggle");
+    const syncAudioToggle = document.getElementById("syncAudioToggle");
+    const cssScrubber = document.getElementById("cssScrubber");
+    const ytTrackFill = document.getElementById("ytTrackFill");
+    const ytScrubberThumb = document.getElementById("ytScrubberThumb");
+    const cssTimeReadout = document.getElementById("cssTimeReadout");
+    const cssPlayerStatus = document.getElementById("cssPlayerStatus");
+
+    let generatedCss = "";
+    let liveStyleTag = null;
+    let selectedFile = null;
+    let selectedFileSignature = null;
+    let wavBlobUrl = null;
+    let extractedWavBlob = null;
+
+    // CSS video playback state
+    let hasCssVideo = false;
+    let isPlayingCss = false;
+    let playOnceMode = false;
+    let playerDuration = 1.5;
+    let playerStartOffset = 0;
+    let currentPlayerTime = 0; // relative to playerDuration [0 .. playerDuration]
+    let playbackRate = 1.0;
+    let lastTickMs = null;
+    let rafId = null;
+    let totalFrames = 16;
+    let gridCols = 16;
+    let gridRows = 1;
+    let frameWidthPx = 240;
+    let frameHeightPx = 135;
+
+    function resetPlayerStateBeforeLoad(clearAudio = true) {
+      cssPlayerAPI.pause(false);
+      hasCssVideo = false;
+      currentPlayerTime = 0;
+      playerStartOffset = 0;
+      previewTarget.style.backgroundImage = "";
+      previewTarget.style.backgroundPosition = "0px 0px";
+      previewTarget.style.animation = "none";
+      if (liveStyleTag) {
+        liveStyleTag.textContent = "";
+      }
+      if (clearAudio) {
+        extractedAudioEl.pause();
+        extractedAudioEl.removeAttribute("src");
+        extractedAudioEl.load();
+        extractedWavBlob = null;
+        if (wavBlobUrl) {
+          URL.revokeObjectURL(wavBlobUrl);
+          wavBlobUrl = null;
+        }
+        playAudioBtn.disabled = true;
+        downloadAudioBtn.disabled = true;
+        audioStatus.textContent = "No audio extracted yet.";
+      }
+    }
+
+    function computeFnv1aHash(str) {
+      let hash = 0x811c9dc5;
+      for (let i = 0; i < str.length; i++) {
+        hash ^= str.charCodeAt(i);
+        hash = Math.imul(hash, 0x01000193);
+      }
+      return (hash >>> 0).toString(16).padStart(8, "0");
+    }
+
+    async function buildOriginalFileSignature(file, videoEl) {
+      if (!file) return null;
+      const sampleBytes = await file.slice(0, Math.min(file.size, 65536)).arrayBuffer();
+      const view = new Uint8Array(sampleBytes);
+      let sampleText = `${file.name}|${file.size}|${file.type}|${file.lastModified}|`;
+      for (let i = 0; i < view.length; i += 16) {
+        sampleText += view[i].toString(16);
+      }
+      const sigHash = computeFnv1aHash(sampleText);
+      const srcW = videoEl && videoEl.videoWidth ? videoEl.videoWidth : 0;
+      const srcH = videoEl && videoEl.videoHeight ? videoEl.videoHeight : 0;
+      const srcDur = videoEl && Number.isFinite(videoEl.duration) ? videoEl.duration.toFixed(2) : "0.00";
+      const modifiedIso = new Date(file.lastModified || Date.now()).toISOString();
+
+      return {
+        name: file.name,
+        size: file.size,
+        type: file.type || "video/mp4",
+        lastModified: modifiedIso,
+        sourceResolution: `${srcW}x${srcH}`,
+        sourceDuration: `${srcDur}s`,
+        signatureHash: sigHash
+      };
+    }
+
+    function formatSignatureComment(sig, meta) {
+      if (!sig) return "";
+      const safeName = String(sig.name || "").replace(/\*\//g, "* /");
+      return `/* === ORIGINAL FILE SIGNATURE ===
+ * file-name: ${safeName}
+ * file-size-bytes: ${sig.size}
+ * mime-type: ${sig.type}
+ * last-modified: ${sig.lastModified}
+ * source-resolution: ${sig.sourceResolution}
+ * source-duration: ${sig.sourceDuration}
+ * start: ${meta.startSec}s, duration: ${meta.dur}s, frames: ${meta.frames}, cols: ${meta.cols}, rows: ${meta.rows}
+ * signature-hash: ${sig.signatureHash}
+ */`;
+    }
+
+    function setConversionProgress(pct, labelText) {
+      const clampedPct = Math.max(0, Math.min(100, pct));
+      convertProgressBar.style.width = `${clampedPct.toFixed(1)}%`;
+      convertProgressText.textContent = labelText || `Conversion progress: ${Math.round(clampedPct)}%`;
+    }
+
+    function updateYouTubeBarVisual(progressRatio) {
+      const pct = Math.max(0, Math.min(100, progressRatio * 100));
+      ytTrackFill.style.width = `${pct}%`;
+      ytScrubberThumb.style.left = `${pct}%`;
+    }
+
+    // Keep player shell width/height fixed unless user resizes or enters fullscreen
+    function fitPreviewToPlayerBox() {
+      const isFs = document.fullscreenElement === cssPlayerShell;
+      const shellRect = cssPlayerShell.getBoundingClientRect();
+      const availW = isFs
+        ? Math.max(240, window.innerWidth - 96)
+        : Math.max(180, (shellRect.width || 520) - 44);
+      const availH = isFs
+        ? Math.max(160, window.innerHeight - 220)
+        : Math.max(110, (shellRect.height || 340) - 165);
+
+      const scaleW = availW / Math.max(1, frameWidthPx);
+      const scaleH = availH / Math.max(1, frameHeightPx);
+      const scale = Math.min(1, scaleW, scaleH);
+
+      const dispW = Math.max(32, Math.round(frameWidthPx * scale));
+      const dispH = Math.max(24, Math.round(frameHeightPx * scale));
+
+      previewTarget.style.width = `${dispW}px`;
+      previewTarget.style.height = `${dispH}px`;
+      previewTarget.style.backgroundSize = `${dispW * gridCols}px ${dispH * gridRows}px`;
+      previewTarget.dataset.dispW = String(dispW);
+      previewTarget.dataset.dispH = String(dispH);
+    }
+
+    if (window.ResizeObserver) {
+      const resizeObserver = new ResizeObserver(() => {
+        fitPreviewToPlayerBox();
+        if (hasCssVideo) {
+          applyCssFrameAtTime(currentPlayerTime);
+        }
+      });
+      resizeObserver.observe(cssPlayerShell);
+    }
+
+    document.addEventListener("fullscreenchange", () => {
+      const isFs = document.fullscreenElement === cssPlayerShell;
+      cssFullscreenBtn.textContent = isFs ? "Exit Fullscreen" : "Fullscreen";
+      fitPreviewToPlayerBox();
+      if (hasCssVideo) {
+        applyCssFrameAtTime(currentPlayerTime);
+      }
+    });
+
+    cssFullscreenBtn.addEventListener("click", async () => {
+      try {
+        if (document.fullscreenElement === cssPlayerShell) {
+          await document.exitFullscreen();
+        } else if (cssPlayerShell.requestFullscreen) {
+          await cssPlayerShell.requestFullscreen();
+        }
+      } catch (err) {
+        cssPlayerStatus.textContent = `Fullscreen unavailable: ${err.message || err}`;
+      }
+    });
+
+    resetPlayerSizeBtn.addEventListener("click", () => {
+      cssPlayerShell.style.width = "520px";
+      cssPlayerShell.style.height = "340px";
+      fitPreviewToPlayerBox();
+      if (hasCssVideo) {
+        applyCssFrameAtTime(currentPlayerTime);
+      }
+    });
+
+    mp4Input.addEventListener("change", () => {
+      const file = mp4Input.files[0];
+      if (!file) return;
+      resetPlayerStateBeforeLoad(true);
+      selectedFile = file;
+      selectedFileSignature = null;
+      if (video.src) {
+        URL.revokeObjectURL(video.src);
+      }
+      video.src = URL.createObjectURL(file);
+
+      video.onloadedmetadata = async () => {
+        selectedFileSignature = await buildOriginalFileSignature(file, video);
+        const nativeWidth = video.videoWidth || 240;
+        const videoDur = Number.isFinite(video.duration) && video.duration > 0
+          ? Number(video.duration.toFixed(2))
+          : 1.5;
+
+        // Match conversion parameters to the uploaded MP4 metadata
+        const matchedWidth = Math.max(32, Math.min(1920, nativeWidth));
+        const matchedFrames = Math.max(2, Math.round(videoDur * 12));
+
+        frameWidthEl.value = String(matchedWidth);
+        durationEl.value = String(videoDur);
+        frameCountEl.value = String(matchedFrames);
+        startSecondEl.value = "0";
+        startSecondEl.max = String(videoDur);
+
+        setConversionProgress(0, "Conversion progress: 0% (ready to convert)");
+        convertBtn.disabled = false;
+        extractAudioBtn.disabled = false;
+        cssPlayerStatus.textContent = `Loaded video (${nativeWidth}x${video.videoHeight || "?"}, ${videoDur}s). Parameters matched—click Convert to CSS.`;
+      };
+    });
+
+    function seekTo(time) {
+      return new Promise((resolve) => {
+        const target = Math.max(0, time);
+        if (Math.abs(video.currentTime - target) < 0.002) {
+          resolve();
+          return;
+        }
+        const onSeeked = () => {
+          video.removeEventListener("seeked", onSeeked);
+          resolve();
+        };
+        video.addEventListener("seeked", onSeeked);
+        video.currentTime = target;
+      });
+    }
+
+    function applyCssFrameAtTime(timeSec) {
+      if (!hasCssVideo) return;
+      const clamped = Math.max(0, Math.min(playerDuration, timeSec));
+      currentPlayerTime = clamped;
+
+      const progress = playerDuration > 0 ? clamped / playerDuration : 0;
+      const frameIndex = Math.min(
+        totalFrames - 1,
+        Math.floor(progress * totalFrames)
+      );
+      const cols = Math.max(1, gridCols);
+      const col = frameIndex % cols;
+      const row = Math.floor(frameIndex / cols);
+
+      const dispW = Number(previewTarget.dataset.dispW) || frameWidthPx;
+      const dispH = Number(previewTarget.dataset.dispH) || frameHeightPx;
+      const offsetX = -(col * dispW);
+      const offsetY = -(row * dispH);
+
+      previewTarget.style.backgroundPosition = `${offsetX}px ${offsetY}px`;
+      cssScrubber.value = String(Math.round(progress * 1000));
+      updateYouTubeBarVisual(progress);
+      cssTimeReadout.textContent = `${clamped.toFixed(2)}s / ${playerDuration.toFixed(2)}s`;
+    }
+
+    // Video-level control methods for the CSS player
+    const cssPlayerAPI = {
+      play({ once = false } = {}) {
+        if (!hasCssVideo) return;
+        if (currentPlayerTime >= playerDuration - 0.001) {
+          currentPlayerTime = 0;
+        }
+        playOnceMode = once;
+        if (once) {
+          cssLoopToggle.checked = false;
+        }
+        isPlayingCss = true;
+        lastTickMs = performance.now();
+        cssPlayPauseBtn.textContent = "Pause";
+
+        // Step exact 2D (col, row) cells via JS instead of single-row horizontal @keyframes sliding
+        previewTarget.style.animation = "none";
+        previewTarget.style.animationPlayState = "paused";
+
+        cssPlayerStatus.textContent = once
+          ? `Playing CSS video once at ${playbackRate}x speed...`
+          : `Playing CSS video at ${playbackRate}x speed...`;
+
+        if (syncAudioToggle.checked && extractedAudioEl.src) {
+          extractedAudioEl.playbackRate = playbackRate;
+          extractedAudioEl.currentTime = Math.min(
+            playerStartOffset + currentPlayerTime,
+            extractedAudioEl.duration || (playerStartOffset + currentPlayerTime)
+          );
+          extractedAudioEl.play().catch(() => {});
+        }
+
+        cancelAnimationFrame(rafId);
+        rafId = requestAnimationFrame(stepPlayback);
+      },
+
+      pause(resetToStart = false) {
+        isPlayingCss = false;
+        lastTickMs = null;
+        if (rafId !== null) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+        cssPlayPauseBtn.textContent = "Play";
+        previewTarget.style.animationPlayState = "paused";
+        previewTarget.style.animation = "none";
+
+        if (syncAudioToggle.checked && !extractedAudioEl.paused) {
+          extractedAudioEl.pause();
+        }
+        if (resetToStart) {
+          applyCssFrameAtTime(0);
+          if (syncAudioToggle.checked && extractedAudioEl.src) {
+            extractedAudioEl.currentTime = playerStartOffset;
+          }
+        } else if (hasCssVideo) {
+          applyCssFrameAtTime(currentPlayerTime);
+        }
+      },
+
+      playOnce() {
+        this.pause(true);
+        this.play({ once: true });
+      },
+
+      seek(seconds) {
+        if (!hasCssVideo) return;
+        const clamped = Math.max(0, Math.min(playerDuration, Number(seconds) || 0));
+        previewTarget.style.animation = "none";
+        applyCssFrameAtTime(clamped);
+        if (syncAudioToggle.checked && extractedAudioEl.src && Number.isFinite(extractedAudioEl.duration)) {
+          extractedAudioEl.currentTime = Math.min(
+            extractedAudioEl.duration,
+            playerStartOffset + clamped
+          );
+        }
+      },
+
+      setPlaybackRate(rate) {
+        const nextRate = Number(rate) || 1;
+        playbackRate = nextRate;
+        cssSpeedSelect.value = String(nextRate);
+        if (syncAudioToggle.checked && extractedAudioEl.src) {
+          extractedAudioEl.playbackRate = nextRate;
+        }
+        if (isPlayingCss) {
+          previewTarget.style.animation = "none";
+          previewTarget.style.animationPlayState = "paused";
+          cssPlayerStatus.textContent = playOnceMode
+            ? `Playing CSS video once at ${playbackRate}x speed...`
+            : `Playing CSS video at ${playbackRate}x speed...`;
+        }
+      },
+
+      getCurrentTime() {
+        return currentPlayerTime;
+      },
+
+      getDuration() {
+        return playerDuration;
+      }
+    };
+
+    window.cssPlayerAPI = cssPlayerAPI;
+
+    function stepPlayback(nowMs) {
+      if (!isPlayingCss) return;
+      if (lastTickMs === null) {
+        lastTickMs = nowMs;
+      }
+
+      // Real elapsed time scaled by playbackRate matches original video speed
+      const dtSec = ((nowMs - lastTickMs) / 1000) * playbackRate;
+      lastTickMs = nowMs;
+
+      let nextTime = currentPlayerTime + dtSec;
+
+      if (nextTime >= playerDuration) {
+        if (!playOnceMode && cssLoopToggle.checked) {
+          nextTime = nextTime % playerDuration;
+          applyCssFrameAtTime(nextTime);
+          if (syncAudioToggle.checked && extractedAudioEl.src) {
+            extractedAudioEl.currentTime = Math.min(
+              extractedAudioEl.duration || (playerStartOffset + nextTime),
+              playerStartOffset + nextTime
+            );
+          }
+        } else {
+          playOnceMode = false;
+          applyCssFrameAtTime(playerDuration);
+          cssPlayerAPI.pause(false);
+          cssPlayerStatus.textContent = "Playback finished.";
+          return;
+        }
+      } else {
+        applyCssFrameAtTime(nextTime);
+      }
+
+      rafId = requestAnimationFrame(stepPlayback);
+    }
+
+    cssPlayPauseBtn.addEventListener("click", () => {
+      if (!hasCssVideo) return;
+      if (isPlayingCss) {
+        cssPlayerAPI.pause(false);
+        cssPlayerStatus.textContent = "Paused.";
+      } else {
+        cssPlayerAPI.play({ once: false });
+      }
+    });
+
+    cssPlayOnceBtn.addEventListener("click", () => {
+      if (!hasCssVideo) return;
+      cssPlayerAPI.playOnce();
+    });
+
+    cssSpeedSelect.addEventListener("change", () => {
+      cssPlayerAPI.setPlaybackRate(Number(cssSpeedSelect.value));
+    });
+
+    cssScrubber.addEventListener("input", () => {
+      if (!hasCssVideo) return;
+      const ratio = Number(cssScrubber.value) / 1000;
+      updateYouTubeBarVisual(ratio);
+      cssPlayerAPI.seek(ratio * playerDuration);
+    });
+
+    function extractUrlFromCssText(cssText) {
+      const propIdx = cssText.search(/background-image\s*:/i);
+      if (propIdx === -1) return "";
+      const urlStart = cssText.indexOf("url(", propIdx);
+      if (urlStart === -1) return "";
+      const innerStart = urlStart + 4;
+      const semiIdx = cssText.indexOf(";", innerStart);
+      const endLimit = semiIdx === -1 ? cssText.length : semiIdx;
+      const closeParen = cssText.lastIndexOf(")", endLimit);
+      if (closeParen <= innerStart) return "";
+      let raw = cssText.slice(innerStart, closeParen).trim();
+      if ((raw.startsWith('"') && raw.endsWith('"')) || (raw.startsWith("'") && raw.endsWith("'"))) {
+        raw = raw.slice(1, -1);
+      }
+      return raw.replace(/\s+/g, "").trim();
+    }
+
+    function installCssIntoPlayer(cssText, parsedMeta = {}) {
+      generatedCss = cssText;
+      cssOutput.value = generatedCss;
+      downloadBtn.disabled = false;
+      exportAviFromCssBtn.disabled = false;
+
+      if (!liveStyleTag) {
+        liveStyleTag = document.createElement("style");
+        document.head.appendChild(liveStyleTag);
+      }
+      liveStyleTag.textContent = generatedCss;
+
+      if (parsedMeta.width) frameWidthPx = parsedMeta.width;
+      if (parsedMeta.height) frameHeightPx = parsedMeta.height;
+      if (parsedMeta.frames) totalFrames = parsedMeta.frames;
+      if (parsedMeta.cols) gridCols = parsedMeta.cols;
+      if (parsedMeta.rows) gridRows = parsedMeta.rows;
+      if (parsedMeta.duration) playerDuration = parsedMeta.duration;
+
+      previewTarget.textContent = "";
+      previewTarget.className = "mp4-css-video";
+      previewTarget.style.animation = "none";
+      previewTarget.style.backgroundRepeat = "no-repeat";
+
+      const bgUrl = parsedMeta.bgUrl || extractUrlFromCssText(cssText);
+      if (bgUrl) {
+        previewTarget.style.backgroundImage = `url("${bgUrl}")`;
+      } else {
+        previewTarget.style.backgroundImage = "";
+      }
+
+      fitPreviewToPlayerBox();
+
+      hasCssVideo = true;
+      cssPlayPauseBtn.disabled = false;
+      cssPlayOnceBtn.disabled = false;
+      cssSpeedSelect.disabled = false;
+      cssScrubber.disabled = false;
+      cssPlayerAPI.seek(0);
+    }
+
+    function attachAudioDataUrlToPlayer(audioDataUrl) {
+      if (!audioDataUrl) return;
+      extractedAudioEl.src = audioDataUrl;
+      playAudioBtn.disabled = false;
+      downloadAudioBtn.disabled = false;
+
+      fetch(audioDataUrl)
+        .then((res) => res.blob())
+        .then((blob) => {
+          extractedWavBlob = blob;
+          if (wavBlobUrl) URL.revokeObjectURL(wavBlobUrl);
+          wavBlobUrl = URL.createObjectURL(blob);
+          extractedAudioEl.src = wavBlobUrl;
+        })
+        .catch(() => {});
+
+      audioStatus.textContent = "Embedded audio loaded from CSS video (ready to play in sync).";
+    }
+
+    importCssBtn.addEventListener("click", () => {
+      cssFileInput.click();
+    });
+
+    cssFileInput.addEventListener("change", async () => {
+      const file = cssFileInput.files && cssFileInput.files[0];
+      if (!file) return;
+      resetPlayerStateBeforeLoad(true);
+
+      const cssText = await file.text();
+      const widthMatch = cssText.match(/width:\s*([\d.]+)px/i);
+      const heightMatch = cssText.match(/height:\s*([\d.]+)px/i);
+      const stepsMatch = cssText.match(/steps\(\s*(\d+)\s*\)/i);
+      const animDurMatch = cssText.match(/animation:\s*[^;\s]+\s+([\d.]+)s/i);
+      const commentDurMatch = cssText.match(/duration:\s*([\d.]+)s/i);
+      const commentFramesMatch = cssText.match(/frames:\s*(\d+)/i);
+      const commentColsMatch = cssText.match(/cols:\s*(\d+)/i);
+      const commentRowsMatch = cssText.match(/rows:\s*(\d+)/i);
+      const sigNameMatch = cssText.match(/(?:-|\*)\s*file-name:\s*([^\r\n*]+)/i);
+      const sigHashMatch = cssText.match(/(?:-|\*)\s*signature-hash:\s*([0-9a-fA-F]+)/i);
+      const audioDataMatch = cssText.match(/\/\*\s*audio-data:\s*(data:audio\/[^;]+;base64,[A-Za-z0-9+/=\s]+)\s*\*\//i);
+
+      const importedWidth = widthMatch ? Number(widthMatch[1]) : frameWidthPx;
+      const importedHeight = heightMatch ? Number(heightMatch[1]) : frameHeightPx;
+      const importedFrames = Math.max(
+        1,
+        stepsMatch
+          ? Number(stepsMatch[1])
+          : (commentFramesMatch ? Number(commentFramesMatch[1]) : totalFrames)
+      );
+      const importedDur = Math.max(
+        0.1,
+        commentDurMatch
+          ? Number(commentDurMatch[1])
+          : (animDurMatch ? Number(animDurMatch[1]) : playerDuration)
+      );
+
+      // Previous CSS format videos used a single horizontal strip (cols = frames, rows = 1) when cols/rows comments are absent
+      const importedCols = commentColsMatch
+        ? Math.max(1, Number(commentColsMatch[1]))
+        : importedFrames;
+      const importedRows = commentRowsMatch
+        ? Math.max(1, Number(commentRowsMatch[1]))
+        : Math.max(1, Math.ceil(importedFrames / importedCols));
+
+      const extractedBgUrl = extractUrlFromCssText(cssText);
+
+      installCssIntoPlayer(cssText, {
+        width: importedWidth,
+        height: importedHeight,
+        frames: importedFrames,
+        cols: importedCols,
+        rows: importedRows,
+        duration: importedDur,
+        bgUrl: extractedBgUrl
+      });
+
+      let hasEmbeddedAudio = false;
+      if (audioDataMatch && audioDataMatch[1]) {
+        attachAudioDataUrlToPlayer(audioDataMatch[1].replace(/\s+/g, ""));
+        hasEmbeddedAudio = true;
+      }
+
+      const sigSummary = sigNameMatch
+        ? ` [sig: ${sigNameMatch[1].trim()}${sigHashMatch ? ` #${sigHashMatch[1].trim()}` : ""}]`
+        : "";
+
+      setConversionProgress(100, `Imported CSS video (${file.name}): 100%`);
+      cssPlayerStatus.textContent = hasEmbeddedAudio
+        ? `Imported CSS video + embedded audio (${file.name}): ${importedFrames} frames (${importedWidth}x${importedHeight}px, ${importedDur}s).${sigSummary}`
+        : `Imported CSS video (${file.name}): ${importedFrames} frames (${importedWidth}x${importedHeight}px, ${importedDur}s).${sigSummary}`;
+      cssFileInput.value = "";
+    });
+
+    // Build an uncompressed BI_RGB 24-bit AVI directly from CSS frames so playback has no CSS sprite scaling artifacts
+    function buildAviFromFrames(frameCanvases, fps) {
+      const safeFps = Math.max(1, Math.min(60, Math.round(fps || 12)));
+      const width = frameCanvases[0].width;
+      const height = frameCanvases[0].height;
+      const rowStride = (width * 3 + 3) & ~3;
+      const frameDataSize = rowStride * height;
+      const numFrames = frameCanvases.length;
+      const microSecPerFrame = Math.round(1000000 / safeFps);
+
+      const dibHeaderSize = 40;
+      const moviHeaderSize = 12; // "movi" + LIST size
+      const perFrameChunkSize = 8 + frameDataSize; // "00db" + size + BGR rows
+      const moviDataSize = moviHeaderSize + perFrameChunkSize * numFrames;
+
+      const strhSize = 56;
+      const strfSize = dibHeaderSize;
+      const strlListSize = 12 + strhSize + strfSize;
+      const avihSize = 56;
+      const hdrlListSize = 12 + avihSize + strlListSize;
+      const aviPayloadSize = 4 + hdrlListSize + moviDataSize; // "AVI " + hdrl + movi
+
+      const totalBuffer = new ArrayBuffer(8 + aviPayloadSize);
+      const view = new DataView(totalBuffer);
+      const bytes = new Uint8Array(totalBuffer);
+      let pos = 0;
+
+      function writeFourCC(str) {
+        for (let i = 0; i < 4; i++) {
+          view.setUint8(pos++, str.charCodeAt(i));
+        }
+      }
+
+      function writeU32(val) {
+        view.setUint32(pos, val >>> 0, true);
+        pos += 4;
+      }
+
+      function writeI32(val) {
+        view.setInt32(pos, val | 0, true);
+        pos += 4;
+      }
+
+      function writeU16(val) {
+        view.setUint16(pos, val & 0xffff, true);
+        pos += 2;
+      }
+
+      writeFourCC("RIFF");
+      writeU32(aviPayloadSize);
+      writeFourCC("AVI ");
+
+      // hdrl LIST
+      writeFourCC("LIST");
+      writeU32(hdrlListSize);
+      writeFourCC("hdrl");
+
+      // avih (MainAVIHeader - 56 bytes)
+      writeFourCC("avih");
+      writeU32(avihSize);
+      writeU32(microSecPerFrame);
+      writeU32(frameDataSize * safeFps);
+      writeU32(0);
+      writeU32(0x10); // AVIF_HASINDEX
+      writeU32(numFrames);
+      writeU32(0);
+      writeU32(1); // streams
+      writeU32(frameDataSize);
+      writeU32(width);
+      writeU32(height);
+      writeU32(0);
+      writeU32(0);
+      writeU32(0);
+      writeU32(0);
+
+      // strl LIST
+      writeFourCC("LIST");
+      writeU32(strlListSize);
+      writeFourCC("strl");
+
+      // strh (AVIStreamHeader - 56 bytes)
+      writeFourCC("strh");
+      writeU32(strhSize);
+      writeFourCC("vids");
+      writeU32(0); // BI_RGB uncompressed
+      writeU32(0);
+      writeU16(0);
+      writeU16(0);
+      writeU32(0);
+      writeU32(1); // scale
+      writeU32(safeFps); // rate
+      writeU32(0);
+      writeU32(numFrames);
+      writeU32(frameDataSize);
+      writeU32(0xffffffff);
+      writeU32(0);
+      writeU16(0);
+      writeU16(0);
+      writeU16(width);
+      writeU16(height);
+
+      // strf (BITMAPINFOHEADER - 40 bytes)
+      writeFourCC("strf");
+      writeU32(strfSize);
+      writeU32(dibHeaderSize);
+      writeI32(width);
+      writeI32(height); // positive height = bottom-up DIB rows
+      writeU16(1);
+      writeU16(24);
+      writeU32(0); // BI_RGB
+      writeU32(frameDataSize);
+      writeI32(0);
+      writeI32(0);
+      writeU32(0);
+      writeU32(0);
+
+      // movi LIST
+      writeFourCC("LIST");
+      writeU32(moviDataSize);
+      writeFourCC("movi");
+
+      for (let f = 0; f < numFrames; f++) {
+        writeFourCC("00db");
+        writeU32(frameDataSize);
+        const fCtx = frameCanvases[f].getContext("2d");
+        const imgData = fCtx.getImageData(0, 0, width, height).data;
+
+        for (let y = height - 1; y >= 0; y--) {
+          const rowStart = pos;
+          const srcRowOffset = y * width * 4;
+          for (let x = 0; x < width; x++) {
+            const si = srcRowOffset + x * 4;
+            bytes[pos++] = imgData[si + 2]; // B
+            bytes[pos++] = imgData[si + 1]; // G
+            bytes[pos++] = imgData[si];     // R
+          }
+          while (pos - rowStart < rowStride) {
+            bytes[pos++] = 0;
+          }
+        }
+      }
+
+      return new Blob([totalBuffer], { type: "video/avi" });
+    }
+
+    exportAviFromCssBtn.addEventListener("click", async () => {
+      if (!hasCssVideo || !generatedCss) return;
+      const bgUrl = extractUrlFromCssText(generatedCss);
+      if (!bgUrl) {
+        cssPlayerStatus.textContent = "Could not find sprite image inside CSS to convert to AVI.";
+        return;
+      }
+
+      exportAviFromCssBtn.disabled = true;
+      cssPlayerStatus.textContent = "Converting CSS frames into AVI video...";
+
+      try {
+        const img = new Image();
+        img.crossOrigin = "anonymous";
+        await new Promise((resolve, reject) => {
+          img.onload = resolve;
+          img.onerror = reject;
+          img.src = bgUrl;
+        });
+
+        const cols = Math.max(1, gridCols);
+        const rows = Math.max(1, gridRows);
+        const cellW = img.naturalWidth / cols;
+        const cellH = img.naturalHeight / rows;
+        const outW = Math.max(2, Math.round(frameWidthPx));
+        const outH = Math.max(2, Math.round(frameHeightPx));
+
+        const frameCanvases = [];
+        for (let i = 0; i < totalFrames; i++) {
+          const c = document.createElement("canvas");
+          c.width = outW;
+          c.height = outH;
+          const cCtx = c.getContext("2d");
+          cCtx.imageSmoothingEnabled = true;
+          cCtx.imageSmoothingQuality = "high";
+          const col = i % cols;
+          const row = Math.floor(i / cols);
+          cCtx.drawImage(
+            img,
+            col * cellW,
+            row * cellH,
+            cellW,
+            cellH,
+            0,
+            0,
+            outW,
+            outH
+          );
+          frameCanvases.push(c);
+        }
+
+        const effectiveFps = Math.max(1, Math.min(60, Math.round(totalFrames / Math.max(0.2, playerDuration))));
+        const aviBlob = buildAviFromFrames(frameCanvases, effectiveFps);
+        const url = URL.createObjectURL(aviBlob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "converted-css-video.avi";
+        a.click();
+        URL.revokeObjectURL(url);
+        cssPlayerStatus.textContent = `Exported converted-css-video.avi (${totalFrames} frames at ${effectiveFps} FPS from CSS).`;
+      } catch (err) {
+        cssPlayerStatus.textContent = `CSS to AVI export failed: ${err.message || err}`;
+      } finally {
+        exportAviFromCssBtn.disabled = false;
+      }
+    });
+
+    convertBtn.addEventListener("click", async () => {
+      resetPlayerStateBeforeLoad(false);
+      convertBtn.disabled = true;
+      setConversionProgress(0, "Conversion progress: 0% (preparing frames...)");
+
+      if (selectedFile && !selectedFileSignature) {
+        selectedFileSignature = await buildOriginalFileSignature(selectedFile, video);
+      }
+
+      const fw = Math.max(32, Math.min(1920, Number(frameWidthEl.value) || 240));
+      const frames = Math.max(2, Number(frameCountEl.value) || 16);
+      const dur = Math.max(0.2, Number(durationEl.value) || 1.5);
+      const startSec = Math.max(0, Number(startSecondEl.value) || 0);
+
+      const aspect = (video.videoHeight || 9) / (video.videoWidth || 16);
+      const fh = Math.max(24, Math.round(fw * aspect));
+
+      // Keep total sprite sheet side within 4096px so browsers decode every frame cleanly without black tiles
+      const maxSheetSide = 4096;
+      const ratioAspect = Math.max(0.25, Math.min(4, fh / Math.max(1, fw)));
+      const cols = Math.max(1, Math.min(frames, Math.ceil(Math.sqrt(frames * ratioAspect))));
+      const rows = Math.max(1, Math.ceil(frames / cols));
+
+      const drawFrameW = Math.max(16, Math.min(fw, Math.floor(maxSheetSide / Math.max(1, cols))));
+      const drawFrameH = Math.max(12, Math.min(fh, Math.floor(maxSheetSide / Math.max(1, rows))));
+
+      totalFrames = frames;
+      gridCols = cols;
+      gridRows = rows;
+      frameWidthPx = fw;
+      frameHeightPx = fh;
+      playerDuration = dur;
+      playerStartOffset = startSec;
+
+      const stripCanvas = document.createElement("canvas");
+      stripCanvas.width = Math.max(16, drawFrameW * cols);
+      stripCanvas.height = Math.max(12, drawFrameH * rows);
+      const ctx = stripCanvas.getContext("2d");
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
+
+      const maxVideoTime = Number.isFinite(video.duration) && video.duration > 0
+        ? video.duration
+        : startSec + dur;
+      const endSec = Math.min(maxVideoTime, startSec + dur);
+      const sampleSpan = Math.max(0.05, endSec - startSec);
+
+      cssPlayerStatus.textContent = `Extracting ${frames} frames (${cols}x${rows} grid) starting at ${startSec.toFixed(2)}s...`;
+
+      for (let i = 0; i < frames; i++) {
+        const ratio = frames > 1 ? i / frames : 0;
+        const t = startSec + ratio * sampleSpan;
+        await seekTo(t);
+        const col = i % cols;
+        const row = Math.floor(i / cols);
+        ctx.drawImage(video, col * drawFrameW, row * drawFrameH, drawFrameW, drawFrameH);
+        const pct = ((i + 1) / frames) * 90;
+        setConversionProgress(pct, `Conversion progress: ${Math.round(pct)}% (frame ${i + 1}/${frames})`);
+      }
+
+      setConversionProgress(95, "Conversion progress: 95% (encoding CSS stylesheet...)");
+      const dataUrl = stripCanvas.toDataURL("image/png");
+      const totalSheetWidth = fw * cols;
+      const totalSheetHeight = fh * rows;
+      const signatureComment = formatSignatureComment(selectedFileSignature, {
+        startSec,
+        dur,
+        frames,
+        cols,
+        rows
+      });
+
+      generatedCss = `${signatureComment ? `${signatureComment}\n` : ""}/* Generated from MP4 by Format Changer (start: ${startSec}s, duration: ${dur}s, frames: ${frames}, cols: ${cols}, rows: ${rows}) */
+@keyframes mp4-css-play {
+  from {
+    background-position: 0px 0px;
+  }
+  to {
+    background-position: -${totalSheetWidth}px 0px;
+  }
+}
+
+.mp4-css-video {
+  width: ${fw}px;
+  height: ${fh}px;
+  background-image: url("${dataUrl}");
+  background-repeat: no-repeat;
+  background-size: ${totalSheetWidth}px ${totalSheetHeight}px;
+  animation: mp4-css-play ${dur}s steps(${frames}) 1 normal forwards;
+}
+`;
+
+      installCssIntoPlayer(generatedCss, {
+        width: fw,
+        height: fh,
+        frames: frames,
+        cols: cols,
+        rows: rows,
+        duration: dur,
+        bgUrl: dataUrl
+      });
+
+      setConversionProgress(100, "Conversion progress: 100% (complete)");
+      cssPlayerStatus.textContent = `Ready: ${frames} frames (${fw}x${fh}px, ${cols}x${rows} grid), ${dur}s from ${startSec}s at ${playbackRate}x speed.`;
+
+      convertBtn.disabled = false;
+    });
+
+    function blobToDataUrl(blob) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+      });
+    }
+
+    downloadBtn.addEventListener("click", async () => {
+      if (!generatedCss) return;
+      let cssToDownload = generatedCss;
+
+      if (extractedWavBlob && !/\/\*\s*audio-data:/i.test(cssToDownload)) {
+        const audioDataUrl = await blobToDataUrl(extractedWavBlob);
+        cssToDownload = `${cssToDownload}\n/* audio-data: ${audioDataUrl} */\n`;
+      }
+
+      const blob = new Blob([cssToDownload], { type: "text/css" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "converted-video.css";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    // Separate Audio Extractor logic
+    function audioBufferToWavBlob(audioBuffer) {
+      const numChannels = audioBuffer.numberOfChannels;
+      const sampleRate = audioBuffer.sampleRate;
+      const format = 1; // PCM
+      const bitDepth = 16;
+      const samples = audioBuffer.length;
+      const blockAlign = (numChannels * bitDepth) / 8;
+      const byteRate = sampleRate * blockAlign;
+      const dataSize = samples * blockAlign;
+      const buffer = new ArrayBuffer(44 + dataSize);
+      const view = new DataView(buffer);
+
+      function writeString(offset, str) {
+        for (let i = 0; i < str.length; i++) {
+          view.setUint8(offset + i, str.charCodeAt(i));
+        }
+      }
+
+      writeString(0, "RIFF");
+      view.setUint32(4, 36 + dataSize, true);
+      writeString(8, "WAVE");
+      writeString(12, "fmt ");
+      view.setUint32(16, 16, true);
+      view.setUint16(20, format, true);
+      view.setUint16(22, numChannels, true);
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, byteRate, true);
+      view.setUint16(32, blockAlign, true);
+      view.setUint16(34, bitDepth, true);
+      writeString(36, "data");
+      view.setUint32(40, dataSize, true);
+
+      let offset = 44;
+      const channels = [];
+      for (let ch = 0; ch < numChannels; ch++) {
+        channels.push(audioBuffer.getChannelData(ch));
+      }
+
+      for (let i = 0; i < samples; i++) {
+        for (let ch = 0; ch < numChannels; ch++) {
+          const s = Math.max(-1, Math.min(1, channels[ch][i]));
+          view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+          offset += 2;
+        }
+      }
+
+      return new Blob([buffer], { type: "audio/wav" });
+    }
+
+    extractAudioBtn.addEventListener("click", async () => {
+      if (!selectedFile) return;
+      extractAudioBtn.disabled = true;
+      audioStatus.textContent = "Extracting audio track...";
+
+      try {
+        const arrayBuffer = await selectedFile.arrayBuffer();
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        const audioCtx = new AudioCtx();
+        const decodedBuffer = await audioCtx.decodeAudioData(arrayBuffer);
+
+        const wavBlob = audioBufferToWavBlob(decodedBuffer);
+        extractedWavBlob = wavBlob;
+        if (wavBlobUrl) URL.revokeObjectURL(wavBlobUrl);
+        wavBlobUrl = URL.createObjectURL(wavBlob);
+
+        extractedAudioEl.src = wavBlobUrl;
+        playAudioBtn.disabled = false;
+        downloadAudioBtn.disabled = false;
+        audioStatus.textContent = `Extracted ${decodedBuffer.duration.toFixed(2)}s audio (${decodedBuffer.sampleRate} Hz, ${decodedBuffer.numberOfChannels} ch).`;
+        await audioCtx.close();
+      } catch (err) {
+        audioStatus.textContent = `Audio extraction failed: ${err.message || err}`;
+      } finally {
+        extractAudioBtn.disabled = false;
+      }
+    });
+
+    playAudioBtn.addEventListener("click", () => {
+      if (!extractedAudioEl.src) return;
+      extractedAudioEl.currentTime = playerStartOffset;
+      extractedAudioEl.playbackRate = playbackRate;
+      extractedAudioEl.play();
+    });
+
+    downloadAudioBtn.addEventListener("click", () => {
+      if (!wavBlobUrl) return;
+      const a = document.createElement("a");
+      a.href = wavBlobUrl;
+      a.download = "extracted-audio.wav";
+      a.click();
+    });
+  </script>
+</body>
+</html>
